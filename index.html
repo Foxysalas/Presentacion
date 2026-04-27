@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3.4 Métodos de Solución — Sistemas de Ecuaciones Lineales</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Code+Pro:wght@400;600&family=Lato:wght@300;400;700;900&display=swap');
+:root{--az:#003366;--azm:#0055A4;--azc:#1a73c4;--do:#C9A84C;--dc:#F0C84A;--bl:#F5F7FA;--tx:rgba(255,255,255,.82);--vd:#00A36C;--rj:#CC2936;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#001428;font-family:'Lato',sans-serif;color:var(--bl);overflow:hidden;height:100vh;width:100vw;}
+#bgc{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:.55rem 1.6rem;background:rgba(0,12,40,.92);backdrop-filter:blur(14px);border-bottom:2px solid var(--do);}
+.nb{display:flex;align-items:center;gap:.65rem;}
+.esc{width:36px;height:36px;background:var(--do);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.58rem;color:var(--az);font-family:'Playfair Display',serif;}
+.bt1{font-size:.68rem;font-weight:700;letter-spacing:.14em;color:var(--dc);text-transform:uppercase;}
+.bt2{font-size:.55rem;color:rgba(255,255,255,.42);letter-spacing:.07em;}
+.ndots{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;max-width:360px;}
+.dot{width:8px;height:8px;border-radius:50%;border:2px solid rgba(201,168,76,.35);cursor:pointer;transition:all .3s;}
+.dot.active{background:var(--do);border-color:var(--do);transform:scale(1.4);}
+.dot:hover{border-color:var(--do);}
+.nnum{font-size:.68rem;color:rgba(255,255,255,.38);font-weight:700;letter-spacing:.08em;min-width:48px;text-align:right;}
+
+/* WRAP */
+#wrap{position:relative;z-index:10;width:100%;height:100vh;perspective:1500px;}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;opacity:0;transform:rotateY(90deg) translateZ(160px);transition:all .72s cubic-bezier(.77,0,.18,1);pointer-events:none;}
+.slide.active{opacity:1;transform:rotateY(0deg) translateZ(0);pointer-events:all;}
+.slide.prev{opacity:0;transform:rotateY(-90deg) translateZ(-160px);}
+
+/* SLIDE LABEL */
+.sl{position:absolute;top:4rem;left:4%;font-family:'Playfair Display',serif;font-size:clamp(1rem,2vw,1.55rem);font-weight:900;z-index:2;}
+.sl span{color:var(--do);}
+
+/* INNER */
+.inn{width:92%;max-width:1100px;height:80vh;display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;padding-top:5rem;}
+.inn.full{grid-template-columns:1fr;}
+.inn.tri{grid-template-columns:1fr 1fr 1fr;}
+
+/* PANEL */
+.pn{background:rgba(255,255,255,.04);border:1px solid rgba(201,168,76,.2);border-radius:12px;padding:1.2rem 1.3rem;backdrop-filter:blur(10px);position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s;}
+.pn:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.45),0 0 0 1px rgba(201,168,76,.25);}
+.pn::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--do);}
+.ps{overflow-y:auto;max-height:calc(80vh - 5.2rem);}
+.ps::-webkit-scrollbar{width:3px;}.ps::-webkit-scrollbar-thumb{background:var(--do);border-radius:2px;}
+
+/* ELEM */
+.pt{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--dc);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem;}
+.pt .n{font-size:1.7rem;font-weight:900;color:rgba(201,168,76,.25);font-family:'Source Code Pro',monospace;line-height:1;}
+.desc{font-size:.78rem;line-height:1.66;color:var(--tx);margin-bottom:.65rem;}
+.hi{background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.26);border-radius:8px;padding:.68rem;font-size:.76rem;color:var(--dc);margin:.55rem 0;}
+.fm{font-family:'Source Code Pro',monospace;font-size:.81rem;background:rgba(0,85,164,.28);padding:.42rem .75rem;border-radius:6px;margin:.3rem 0;color:#7EC8E3;display:block;}
+.bg{display:inline-flex;align-items:center;gap:.35rem;background:var(--azm);border-radius:5px;padding:.22rem .65rem;font-size:.63rem;font-weight:700;letter-spacing:.07em;color:white;margin-bottom:.65rem;text-transform:uppercase;}
+.st{display:inline-block;background:var(--azm);color:white;font-size:.6rem;font-weight:700;letter-spacing:.07em;padding:.1rem .42rem;border-radius:3px;margin-bottom:.32rem;text-transform:uppercase;}
+
+/* STEPS */
+.steps{list-style:none;margin:.35rem 0;}
+.steps li{display:flex;align-items:flex-start;gap:.55rem;margin-bottom:.4rem;font-size:.75rem;color:var(--tx);}
+.sn{min-width:19px;height:19px;background:var(--azm);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:700;flex-shrink:0;}
+
+/* MATRIX */
+.mx{font-family:'Source Code Pro',monospace;font-size:.78rem;background:rgba(0,0,0,.3);border-radius:8px;padding:.7rem .85rem;margin:.55rem 0;border-left:3px solid var(--azm);overflow-x:auto;display:flex;align-items:center;gap:2px;}
+.br{font-size:2rem;line-height:1;color:var(--do);font-weight:100;vertical-align:middle;}
+.mt{display:inline-table;vertical-align:middle;margin:0 2px;}
+.mt td{padding:2px 6px;text-align:center;color:var(--bl);}
+.mt td.pv{color:var(--dc);font-weight:700;text-shadow:0 0 7px var(--do);}
+.mt td.z{color:rgba(255,255,255,.28);}
+.mt td.r{color:var(--vd);font-weight:700;}
+
+/* PORTADA */
+.cov{text-align:center;padding:1.5rem;max-width:900px;}
+.cbg{display:inline-block;background:var(--do);color:var(--az);font-size:.65rem;font-weight:700;letter-spacing:.18em;padding:.38rem 1.1rem;text-transform:uppercase;margin-bottom:1.2rem;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);}
+.ch1{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,3.5vw,2.8rem);font-weight:900;line-height:1.1;margin-bottom:.8rem;background:linear-gradient(135deg,#fff 40%,var(--dc));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.csub{font-size:.85rem;color:rgba(255,255,255,.5);letter-spacing:.04em;margin-bottom:1.6rem;}
+.sbox{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem;}
+.scard{background:rgba(0,55,120,.32);border:1px solid rgba(201,168,76,.28);border-radius:10px;padding:.55rem 1rem;text-align:center;min-width:180px;}
+.scard .ico{font-size:1.3rem;margin-bottom:.2rem;}
+.scard .nm{font-size:.68rem;font-weight:700;color:var(--dc);letter-spacing:.03em;}
+.scard .rl{font-size:.58rem;color:rgba(255,255,255,.38);margin-top:.12rem;}
+.chips{display:flex;gap:.65rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.4rem;}
+.chip{background:rgba(255,255,255,.06);border:1px solid rgba(201,168,76,.35);padding:.38rem .9rem;border-radius:40px;font-size:.72rem;font-weight:700;color:var(--dc);cursor:pointer;transition:all .3s;}
+.chip:hover{background:rgba(201,168,76,.16);transform:translateY(-2px);}
+.ibar{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;font-size:.62rem;color:rgba(255,255,255,.3);letter-spacing:.07em;}
+
+/* TABLE */
+.ct{width:100%;border-collapse:collapse;font-size:.71rem;}
+.ct th{padding:.48rem;background:rgba(0,85,164,.48);color:var(--dc);text-align:left;border-bottom:2px solid var(--do);}
+.ct td{padding:.48rem;border-bottom:1px solid rgba(255,255,255,.05);color:var(--tx);}
+.ct tr:hover td{background:rgba(255,255,255,.03);}
+.ct td.mn{color:var(--dc);font-weight:700;}
+
+/* CARDS */
+.cc{background:rgba(255,255,255,.04);border-radius:10px;padding:.85rem;border:1px solid rgba(255,255,255,.06);margin-bottom:.65rem;transition:all .3s;}
+.cc:hover{border-color:rgba(201,168,76,.32);}
+.cct{font-family:'Playfair Display',serif;font-size:.88rem;font-weight:700;color:var(--dc);margin-bottom:.4rem;}
+.cc ul{list-style:none;}.cc ul li{font-size:.68rem;color:rgba(255,255,255,.66);padding:.16rem 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;gap:.35rem;}.cc ul li::before{content:'▸';color:var(--do);}
+
+/* REFS */
+.ri{background:rgba(255,255,255,.04);border-radius:8px;padding:.7rem .95rem;margin-bottom:.55rem;border-left:3px solid var(--do);font-size:.73rem;color:var(--tx);transition:all .3s;break-inside:avoid;}
+.ri:hover{background:rgba(255,255,255,.07);}
+.ri strong{color:var(--dc);}
+.rn{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;background:var(--do);color:var(--az);border-radius:50%;font-size:.58rem;font-weight:900;margin-right:.55rem;flex-shrink:0;vertical-align:middle;}
+
+/* CTRL */
+.ctrl{position:fixed;bottom:1.3rem;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:.75rem;}
+.btn{background:rgba(255,255,255,.08);border:1px solid rgba(201,168,76,.38);color:white;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:.95rem;transition:all .3s;display:flex;align-items:center;justify-content:center;}
+.btn:hover{background:rgba(201,168,76,.18);border-color:var(--do);}
+.cnt{font-size:.7rem;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:.07em;min-width:54px;text-align:center;}
+
+/* IA */
+#iap{position:fixed;bottom:1.3rem;right:1.3rem;z-index:200;width:335px;background:rgba(0,12,40,.97);border:1px solid rgba(201,168,76,.38);border-radius:16px;backdrop-filter:blur(20px);box-shadow:0 18px 55px rgba(0,0,0,.65);transition:all .4s cubic-bezier(.77,0,.18,1);transform:translateY(110%);overflow:hidden;}
+#iap.open{transform:translateY(0);}
+.ih{background:linear-gradient(135deg,var(--azm),#002060);padding:.7rem .95rem;display:flex;align-items:center;gap:.52rem;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.25);}
+.iav{width:28px;height:28px;background:var(--do);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.75rem;color:var(--az);}
+.it1{font-weight:700;font-size:.8rem;color:var(--dc);}
+.it2{font-size:.58rem;color:rgba(255,255,255,.42);}
+.ix{margin-left:auto;cursor:pointer;color:rgba(255,255,255,.38);font-size:1.05rem;}
+.ib{padding:.85rem;max-height:250px;overflow-y:auto;}
+.ib::-webkit-scrollbar{width:3px;}.ib::-webkit-scrollbar-thumb{background:var(--do);}
+.im{font-size:.74rem;line-height:1.58;color:rgba(255,255,255,.82);margin-bottom:.42rem;}
+.im.typing::after{content:'▋';animation:bl .7s infinite;}
+.ium{background:rgba(0,85,164,.3);padding:.38rem .62rem;border-radius:8px;margin-bottom:.42rem;font-size:.73rem;color:#7EC8E3;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:0}}
+.sugs{display:flex;flex-wrap:wrap;gap:.32rem;padding:0 .85rem .5rem;}
+.sg{background:rgba(255,255,255,.05);border:1px solid rgba(201,168,76,.2);color:rgba(255,255,255,.62);border-radius:20px;padding:.2rem .58rem;font-size:.6rem;cursor:pointer;transition:all .2s;}
+.sg:hover{background:rgba(201,168,76,.13);color:var(--dc);}
+.if2{padding:.58rem .85rem;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:.42rem;}
+.ii{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:.36rem .62rem;color:white;font-size:.71rem;outline:none;transition:border-color .2s;}
+.ii:focus{border-color:var(--do);}
+.is{background:var(--do);color:var(--az);border:none;border-radius:8px;padding:.36rem .72rem;cursor:pointer;font-weight:700;font-size:.71rem;transition:all .2s;}
+.is:hover{background:var(--dc);}
+#bia{position:fixed;bottom:1.3rem;right:1.3rem;z-index:201;background:linear-gradient(135deg,var(--do),var(--dc));color:var(--az);border:none;border-radius:50px;padding:.62rem 1.2rem;cursor:pointer;font-weight:700;font-size:.76rem;box-shadow:0 6px 22px rgba(201,168,76,.38);transition:all .3s;display:flex;align-items:center;gap:.42rem;}
+#bia:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(201,168,76,.48);}
+#bia.hid{opacity:0;pointer-events:none;}
+
+/* ANIMS */
+.slide.active .pn{animation:sup .58s both;}
+.slide.active .pn:nth-child(1){animation-delay:.07s;}
+.slide.active .pn:nth-child(2){animation-delay:.17s;}
+.slide.active .pn:nth-child(3){animation-delay:.25s;}
+@keyframes sup{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+.span2{grid-column:span 2;}.span3{grid-column:span 3;}
+</style>
+</head>
+<body>
+<canvas id="bgc"></canvas>
+
+<nav id="nav">
+  <div class="nb">
+    <div class="esc">ING</div>
+    <div><div class="bt1">Álgebra Lineal · Unidad 3</div><div class="bt2">Ingeniería · Matemáticas Aplicadas · 2025</div></div>
+  </div>
+  <div class="ndots" id="ndots"></div>
+  <div class="nnum" id="nnum">1 / 13</div>
+</nav>
+
+<div id="wrap">
+
+<!-- ══ 0: PORTADA ══ -->
+<div class="slide active" id="s0">
+<div class="cov">
+  <div class="cbg">Tema 3.4 · Álgebra Lineal</div>
+  <h1 class="ch1">Métodos de Solución de<br>Sistemas de Ecuaciones Lineales</h1>
+  <p class="csub">Gauss &nbsp;·&nbsp; Gauss-Jordan &nbsp;·&nbsp; Matriz Inversa &nbsp;·&nbsp; Regla de Cramer</p>
+  <div class="sbox">
+    <div class="scard"><div class="ico">👨‍💻</div><div class="nm">Camacho Martínez Cesar</div><div class="rl">Ingeniería</div></div>
+    <div class="scard"><div class="ico">👨‍🔬</div><div class="nm">Salas Ramírez Francisco Javier</div><div class="rl">Ingeniería</div></div>
+    <div class="scard"><div class="ico">👨‍🏫</div><div class="nm">Rodríguez Morales Alejandro Yosiel</div><div class="rl">Ingeniería</div></div>
+  </div>
+  <div class="chips">
+    <span class="chip" onclick="go(1)">① Intro</span>
+    <span class="chip" onclick="go(2)">② Conceptos</span>
+    <span class="chip" onclick="go(3)">③ Gauss</span>
+    <span class="chip" onclick="go(4)">④ Gauss-Jordan</span>
+    <span class="chip" onclick="go(5)">⑤ Inversa</span>
+    <span class="chip" onclick="go(6)">⑥ Cramer</span>
+    <span class="chip" onclick="go(7)">⑦ Ej. 3×3</span>
+    <span class="chip" onclick="go(8)">⑧ Comparativa</span>
+    <span class="chip" onclick="go(9)">⑨ Aplicaciones</span>
+    <span class="chip" onclick="go(10)">⑩ Casos Especiales</span>
+    <span class="chip" onclick="go(11)">⑪ Resumen</span>
+    <span class="chip" onclick="go(12)">📚 Referencias</span>
+  </div>
+  <div class="ibar"><span>📐 Álgebra Lineal</span><span>🏛 Ingeniería</span><span>📅 2025</span><span>⬅➡ Navegar</span></div>
+</div>
+</div>
+
+<!-- ══ 1: INTRODUCCIÓN ══ -->
+<div class="slide" id="s1">
+<div class="sl">① <span>Introducción</span> — Sistemas Lineales</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">01</span>¿Qué es un Sistema Lineal?</div>
+    <div class="bg">📌 Definición</div>
+    <p class="desc">Un <strong>sistema de ecuaciones lineales</strong> es un conjunto de m ecuaciones con n incógnitas donde cada ecuación es de primer grado:</p>
+    <span class="fm">a₁₁x₁ + a₁₂x₂ + … + a₁ₙxₙ = b₁</span>
+    <span class="fm">a₂₁x₁ + a₂₂x₂ + … + a₂ₙxₙ = b₂</span>
+    <span class="fm">aₘ₁x₁ + aₘ₂x₂ + … + aₘₙxₙ = bₘ</span>
+    <p class="desc" style="margin-top:.6rem;">Representación matricial compacta: <strong>Ax = b</strong></p>
+    <div class="hi"><strong>Donde:</strong><br>• A ∈ ℝᵐˣⁿ → Matriz de coeficientes<br>• x ∈ ℝⁿ → Vector de incógnitas<br>• b ∈ ℝᵐ → Vector de términos independientes</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Tipos de Solución</div>
+    <div class="bg">⚡ Clasificación</div>
+    <ul class="steps">
+      <li><span class="sn" style="background:var(--vd)">✓</span><strong>Compatible Determinado:</strong> Una única solución. det(A) ≠ 0, rank(A) = n.</li>
+      <li><span class="sn" style="background:var(--azc)">∞</span><strong>Compatible Indeterminado:</strong> Infinitas soluciones. rank(A) = rank(A|b) &lt; n.</li>
+      <li><span class="sn" style="background:var(--rj)">∅</span><strong>Incompatible:</strong> Sin solución. rank(A) ≠ rank(A|b).</li>
+    </ul>
+    <div class="hi" style="margin-top:.7rem;"><strong>Teorema de Rouché–Frobenius:</strong><br>El sistema Ax=b tiene solución ⟺ rank(A) = rank(A|b).<br>La solución es única ⟺ además rank(A) = n.</div>
+    <p class="desc" style="margin-top:.55rem;font-size:.7rem;">Los cuatro métodos estudiados aplican al <em>sistema compatible determinado</em>.</p>
+  </div>
+</div>
+</div>
+
+<!-- ══ 2: CONCEPTOS BASE ══ -->
+<div class="slide" id="s2">
+<div class="sl">② <span>Conceptos Base</span> — Herramientas Matriciales</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">02</span>Matrices y Representación</div>
+    <div class="bg">🔢 Matriz aumentada</div>
+    <p class="desc">Todo sistema se representa como la <strong>Matriz Aumentada [A|b]</strong>:</p>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">a₁₁</td><td>a₁₂</td><td>…</td><td>a₁ₙ</td><td class="r">b₁</td></tr><tr><td>a₂₁</td><td class="pv">a₂₂</td><td>…</td><td>a₂ₙ</td><td class="r">b₂</td></tr><tr><td>⋮</td><td>⋮</td><td>⋱</td><td>⋮</td><td class="r">⋮</td></tr><tr><td>aₘ₁</td><td>aₘ₂</td><td>…</td><td class="pv">aₘₙ</td><td class="r">bₘ</td></tr></table><span class="br">]</span></div>
+    <div class="hi"><strong>Operaciones Elementales de Fila:</strong><br>• Rᵢ ↔ Rⱼ &nbsp;(intercambio de filas)<br>• kRᵢ → Rᵢ &nbsp;(escalamiento, k ≠ 0)<br>• Rᵢ + kRⱼ → Rᵢ &nbsp;(combinación lineal)</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Conceptos Esenciales</div>
+    <div class="bg">📐 Definiciones clave</div>
+    <ul class="steps">
+      <li><span class="sn">P</span><strong>Pivote:</strong> Primer elemento no nulo de una fila en la forma escalonada. Determina las operaciones de eliminación.</li>
+      <li><span class="sn">R</span><strong>Rango:</strong> Número de filas no nulas en la forma escalonada. rank(A) determina la existencia de solución única.</li>
+      <li><span class="sn">D</span><strong>Determinante:</strong> Escalar det(A) de matriz cuadrada. Si det(A) = 0 → singular (no invertible).</li>
+      <li><span class="sn">I</span><strong>Identidad:</strong> Iₙ con 1's en diagonal. A·A⁻¹ = A⁻¹·A = I.</li>
+    </ul>
+    <span class="fm">det(A) = Σ (−1)^(i+j) · aᵢⱼ · Mᵢⱼ</span>
+    <p class="desc" style="font-size:.7rem;">donde Mᵢⱼ es el menor complementario del elemento aᵢⱼ.</p>
+  </div>
+</div>
+</div>
+
+<!-- ══ 3: GAUSS ══ -->
+<div class="slide" id="s3">
+<div class="sl">③ Eliminación de <span>Gauss</span></div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">03</span>Fundamento Teórico</div>
+    <div class="bg">⬇ Eliminación hacia adelante</div>
+    <p class="desc">Transforma [A|b] en <strong>matriz triangular superior</strong> mediante operaciones elementales. Solución por <strong>sustitución regresiva</strong>.</p>
+    <ul class="steps">
+      <li><span class="sn">1</span>Construir la matriz aumentada [A|b]</li>
+      <li><span class="sn">2</span>Seleccionar el pivote a₁₁ (primera columna)</li>
+      <li><span class="sn">3</span>Eliminar elementos bajo el pivote: Rᵢ ← Rᵢ − (aᵢ₁/a₁₁)R₁</li>
+      <li><span class="sn">4</span>Repetir para cada columna sucesiva</li>
+      <li><span class="sn">5</span>Sustitución regresiva desde la última ecuación</li>
+    </ul>
+    <span class="fm">xₙ = bₙ/aₙₙ</span>
+    <span class="fm">xᵢ = (bᵢ − Σⱼ₌ᵢ₊₁ⁿ aᵢⱼxⱼ) / aᵢᵢ</span>
+    <div class="hi">Complejidad: <strong>O(n³/3)</strong> · Más eficiente para n grande</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">↓</span>Ejemplo Resuelto</div>
+    <p class="desc" style="font-size:.72rem;">Sistema: 2x+y−z=8 &nbsp;|&nbsp; −3x−y+2z=−11 &nbsp;|&nbsp; −2x+y+2z=−3</p>
+    <div class="st">Matriz aumentada inicial [A|b]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">2</td><td>1</td><td>−1</td><td class="r">8</td></tr><tr><td>−3</td><td>−1</td><td>2</td><td class="r">−11</td></tr><tr><td>−2</td><td>1</td><td>2</td><td class="r">−3</td></tr></table><span class="br">]</span></div>
+    <div class="st">R₂←R₂+(3/2)R₁ &nbsp;|&nbsp; R₃←R₃+R₁</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">2</td><td>1</td><td>−1</td><td class="r">8</td></tr><tr><td class="z">0</td><td class="pv">½</td><td>½</td><td class="r">1</td></tr><tr><td class="z">0</td><td>2</td><td>1</td><td class="r">5</td></tr></table><span class="br">]</span></div>
+    <div class="st">R₃←R₃−4R₂ → Triangular superior</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">2</td><td>1</td><td>−1</td><td class="r">8</td></tr><tr><td class="z">0</td><td class="pv">½</td><td>½</td><td class="r">1</td></tr><tr><td class="z">0</td><td class="z">0</td><td class="pv">−1</td><td class="r">1</td></tr></table><span class="br">]</span></div>
+    <div class="hi">z=−1 → y=(1−½(−1))/½=<strong>3</strong> → x=(8−1+3)/2=<strong>2</strong><br><strong>Solución: x=2, y=3, z=−1 ✓</strong></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 4: GAUSS-JORDAN ══ -->
+<div class="slide" id="s4">
+<div class="sl">④ <span>Gauss-Jordan</span> — Forma RREF</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">04</span>Fundamento Teórico</div>
+    <div class="bg">⬆⬇ Eliminación bidireccional</div>
+    <p class="desc">Extensión de Gauss. Opera <strong>hacia adelante y hacia atrás</strong> para obtener la <em>Forma Escalonada Reducida por Filas</em> (RREF): pivotes iguales a 1, únicos no-ceros en su columna.</p>
+    <ul class="steps">
+      <li><span class="sn">1</span>Construir [A|b]</li>
+      <li><span class="sn">2</span>Eliminación hacia abajo (como Gauss)</li>
+      <li><span class="sn">3</span>Escalar cada fila pivote: aᵢᵢ → 1</li>
+      <li><span class="sn">4</span>Eliminar elementos <strong>encima</strong> de cada pivote</li>
+      <li><span class="sn">5</span>Leer solución directamente de [I|x]</li>
+    </ul>
+    <div class="hi"><strong>RREF — Condiciones:</strong><br>• Filas nulas al final<br>• Pivote de cada fila = 1<br>• Pivote = único no-cero en su columna<br>• Cada pivote a la derecha del superior</div>
+    <div class="hi" style="margin-top:.4rem;">Complejidad: <strong>O(n³)</strong> · Sin sustitución regresiva</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">↓</span>Ejemplo Resuelto</div>
+    <p class="desc" style="font-size:.72rem;">Sistema: x+y+z=6 &nbsp;|&nbsp; 2x+3y+2z=14 &nbsp;|&nbsp; 3x−y+z=2</p>
+    <div class="st">Matriz inicial [A|b]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td>1</td><td>1</td><td class="r">6</td></tr><tr><td>2</td><td>3</td><td>2</td><td class="r">14</td></tr><tr><td>3</td><td>−1</td><td>1</td><td class="r">2</td></tr></table><span class="br">]</span></div>
+    <div class="st">Eliminación forward → escalonada</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td>1</td><td>1</td><td class="r">6</td></tr><tr><td class="z">0</td><td class="pv">1</td><td class="z">0</td><td class="r">2</td></tr><tr><td class="z">0</td><td class="z">0</td><td class="pv">1</td><td class="r">3</td></tr></table><span class="br">]</span></div>
+    <div class="st">Eliminación backward → RREF [I|x]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td class="z">0</td><td class="z">0</td><td class="r">1</td></tr><tr><td class="z">0</td><td class="pv">1</td><td class="z">0</td><td class="r">2</td></tr><tr><td class="z">0</td><td class="z">0</td><td class="pv">1</td><td class="r">3</td></tr></table><span class="br">]</span></div>
+    <div class="hi">Lectura directa de [I|x]:<br><strong>x=1 · y=2 · z=3 ✓</strong><br><em style="font-size:.68rem">Sin sustitución regresiva</em></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 5: MATRIZ INVERSA ══ -->
+<div class="slide" id="s5">
+<div class="sl">⑤ Método de la <span>Matriz Inversa</span></div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">05</span>Fundamento Teórico</div>
+    <div class="bg">⁻¹ Solución algebraica directa</div>
+    <p class="desc">Para <strong>Ax = b</strong>, si A es invertible (det(A) ≠ 0): la solución es <strong>x = A⁻¹b</strong>. La inversa se calcula aplicando Gauss-Jordan a [A|I].</p>
+    <span class="fm">Ax=b ⟹ A⁻¹Ax=A⁻¹b ⟹ Ix=A⁻¹b ⟹ x=A⁻¹b</span>
+    <div class="hi" style="margin-top:.55rem;"><strong>Cálculo de A⁻¹ por Gauss-Jordan:</strong><br>[A|I] —operaciones elementales—→ [I|A⁻¹]</div>
+    <ul class="steps" style="margin-top:.6rem;">
+      <li><span class="sn">1</span>Verificar det(A) ≠ 0</li>
+      <li><span class="sn">2</span>Construir la matriz aumentada [A|I]</li>
+      <li><span class="sn">3</span>Reducir A hasta la identidad I</li>
+      <li><span class="sn">4</span>La parte derecha resultante es A⁻¹</li>
+      <li><span class="sn">5</span>Calcular x = A⁻¹ · b</li>
+    </ul>
+    <span class="fm">A⁻¹ = adj(A) / det(A)</span>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">↓</span>Ejemplo 2×2</div>
+    <p class="desc" style="font-size:.72rem;">Sistema: 2x+y=5 &nbsp;|&nbsp; x+3y=10</p>
+    <div class="st">Matriz A y vector b</div>
+    <div class="mx">A=<span class="br">[</span><table class="mt"><tr><td class="pv">2</td><td>1</td></tr><tr><td>1</td><td class="pv">3</td></tr></table><span class="br">]</span> &nbsp;b=<span class="br">[</span><table class="mt"><tr><td class="r">5</td></tr><tr><td class="r">10</td></tr></table><span class="br">]</span></div>
+    <div class="st">det(A) = 2(3)−1(1) = 5 ≠ 0 ✓</div>
+    <div class="st">A⁻¹ = (1/5)·[3 −1; −1 2]</div>
+    <div class="mx">A⁻¹=<span class="br">[</span><table class="mt"><tr><td>3/5</td><td>−1/5</td></tr><tr><td>−1/5</td><td>2/5</td></tr></table><span class="br">]</span></div>
+    <div class="st">x = A⁻¹ · b</div>
+    <div class="hi">x=(3/5)(5)+(−1/5)(10)=3−2=<strong>1</strong><br>y=(−1/5)(5)+(2/5)(10)=−1+4=<strong>3</strong><br><strong>Solución: x=1, y=3 ✓</strong></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 6: CRAMER ══ -->
+<div class="slide" id="s6">
+<div class="sl">⑥ Regla de <span>Cramer</span></div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">06</span>Fundamento Teórico</div>
+    <div class="bg">∑ Cociente de determinantes</div>
+    <p class="desc">Cada variable xᵢ se obtiene como cociente de determinantes: se reemplaza la i-ésima columna de A con el vector b para construir Aᵢ.</p>
+    <span class="fm">xᵢ = det(Aᵢ) / det(A)  ,  det(A) ≠ 0</span>
+    <div class="hi">Aᵢ = A con la columna i reemplazada por b</div>
+    <ul class="steps" style="margin-top:.6rem;">
+      <li><span class="sn">1</span>Calcular D = det(A)</li>
+      <li><span class="sn">2</span>Para cada xᵢ: construir Aᵢ (columna i ← b)</li>
+      <li><span class="sn">3</span>Calcular Dᵢ = det(Aᵢ)</li>
+      <li><span class="sn">4</span>Obtener xᵢ = Dᵢ / D</li>
+    </ul>
+    <div class="hi" style="margin-top:.5rem;"><strong>det 2×2:</strong> det[a b; c d] = ad − bc<br><strong>det 3×3 (Sarrus):</strong> a(ei−fh) − b(di−fg) + c(dh−eg)</div>
+    <p class="desc" style="font-size:.7rem;margin-top:.4rem;color:rgba(255,255,255,.5);">Ventaja: fórmula explícita. Limitación: O(n!) para n grande.</p>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">↓</span>Ejemplo 2×2</div>
+    <p class="desc" style="font-size:.72rem;">Sistema: x+2y=4 &nbsp;|&nbsp; 3x+8y=14</p>
+    <div class="st">Det. principal D = det(A)</div>
+    <div class="mx">D=det<span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td>2</td></tr><tr><td>3</td><td class="pv">8</td></tr></table><span class="br">]</span>=8−6=<strong style="color:var(--dc)">2</strong></div>
+    <div class="st">Dx — columna 1 reemplazada por b</div>
+    <div class="mx">Dx=det<span class="br">[</span><table class="mt"><tr><td class="r">4</td><td>2</td></tr><tr><td class="r">14</td><td>8</td></tr></table><span class="br">]</span>=32−28=<strong style="color:var(--dc)">4</strong></div>
+    <div class="st">Dy — columna 2 reemplazada por b</div>
+    <div class="mx">Dy=det<span class="br">[</span><table class="mt"><tr><td>1</td><td class="r">4</td></tr><tr><td>3</td><td class="r">14</td></tr></table><span class="br">]</span>=14−12=<strong style="color:var(--dc)">2</strong></div>
+    <div class="hi">x = 4/2 = <strong>2</strong> &nbsp;&nbsp; y = 2/2 = <strong>1</strong><br><strong>Solución: x=2, y=1 ✓</strong></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 7: CRAMER 3×3 ══ -->
+<div class="slide" id="s7">
+<div class="sl">⑦ Cramer — <span>Ejemplo 3×3</span> Completo</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">07</span>Planteamiento</div>
+    <p class="desc" style="font-size:.72rem;">x+2y+3z=14 &nbsp;|&nbsp; 2x+y+z=7 &nbsp;|&nbsp; x−y+2z=5</p>
+    <div class="st">Determinante principal D = det(A)</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td>2</td><td>3</td></tr><tr><td>2</td><td class="pv">1</td><td>1</td></tr><tr><td>1</td><td>−1</td><td class="pv">2</td></tr></table><span class="br">]</span></div>
+    <span class="fm">D = 1(2+1) − 2(4−1) + 3(−2−1)</span>
+    <span class="fm">D = 3 − 6 − 9 = −12</span>
+    <div class="st">Dx — columna 1 ← b = [14, 7, 5]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="r">14</td><td>2</td><td>3</td></tr><tr><td class="r">7</td><td>1</td><td>1</td></tr><tr><td class="r">5</td><td>−1</td><td>2</td></tr></table><span class="br">]</span></div>
+    <span class="fm">Dx = 14(2+1) − 2(14−5) + 3(−7−5) = 42−18−36 = −12</span>
+    <span class="fm">x = −12 / −12 = <strong>1</strong></span>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Cálculo de y y z</div>
+    <div class="st">Dy — columna 2 ← b = [14, 7, 5]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td>1</td><td class="r">14</td><td>3</td></tr><tr><td>2</td><td class="r">7</td><td>1</td></tr><tr><td>1</td><td class="r">5</td><td>2</td></tr></table><span class="br">]</span></div>
+    <span class="fm">Dy = 1(14−5) − 14(4−1) + 3(10−7) = 9−42+9 = −24</span>
+    <span class="fm">y = −24 / −12 = <strong>2</strong></span>
+    <div class="st">Dz — columna 3 ← b = [14, 7, 5]</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td>1</td><td>2</td><td class="r">14</td></tr><tr><td>2</td><td>1</td><td class="r">7</td></tr><tr><td>1</td><td>−1</td><td class="r">5</td></tr></table><span class="br">]</span></div>
+    <span class="fm">Dz = 1(5+7) − 2(10−7) + 14(−2−1) = 12−6−42 = −36</span>
+    <span class="fm">z = −36 / −12 = <strong>3</strong></span>
+    <div class="hi"><strong>Solución: x=1, y=2, z=3 ✓</strong></div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 8: COMPARATIVA ══ -->
+<div class="slide" id="s8">
+<div class="sl">⑧ <span>Análisis Comparativo</span> — Cuatro Métodos</div>
+<div class="inn full">
+  <div class="pn ps">
+    <div class="pt"><span class="n">08</span>Tabla Comparativa General</div>
+    <table class="ct">
+      <thead><tr><th>Método</th><th>Resultado</th><th>Complejidad</th><th>Condición</th><th>Ventaja</th><th>Limitación</th></tr></thead>
+      <tbody>
+        <tr><td class="mn">Gauss</td><td>Triangular + sust. reg.</td><td>O(n³/3)</td><td>Pivote ≠ 0</td><td>Más eficiente para n grande</td><td>Requiere sustitución regresiva</td></tr>
+        <tr><td class="mn">Gauss-Jordan</td><td>RREF → [I|x]</td><td>O(n³)</td><td>Pivote ≠ 0</td><td>Sin sust. regresiva. Calcula A⁻¹</td><td>Más operaciones que Gauss</td></tr>
+        <tr><td class="mn">Inversa</td><td>x = A⁻¹b</td><td>O(n³)</td><td>det(A) ≠ 0</td><td>Reutilizable para múltiples b</td><td>Solo A cuadrada invertible</td></tr>
+        <tr><td class="mn">Cramer</td><td>xᵢ=det(Aᵢ)/det(A)</td><td>O(n!)</td><td>det(A) ≠ 0</td><td>Fórmula explícita, elegante</td><td>Ineficiente para n > 3</td></tr>
+      </tbody>
+    </table>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-top:.8rem;">
+      <div class="cc"><div class="cct">🏆 Para n grande</div><ul><li>Preferir Gauss con pivoteo</li><li>Factorización LU en producción</li><li>Sistemas dispersos → iterativos</li></ul></div>
+      <div class="cc"><div class="cct">📐 Para 2×2 / 3×3</div><ul><li>Cramer: fórmula rápida</li><li>Inversa si b cambia</li><li>Gauss-Jordan para aprendizaje</li></ul></div>
+      <div class="cc"><div class="cct">⚠ Casos Críticos</div><ul><li>det(A)=0 → sin solución única</li><li>Pivoteo evita div. por cero</li><li>Mal cond. → errores numéricos</li></ul></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 9: APLICACIONES ══ -->
+<div class="slide" id="s9">
+<div class="sl">⑨ <span>Aplicaciones</span> en Ingeniería</div>
+<div class="inn tri">
+  <div class="pn ps">
+    <div class="pt"><span class="n">09</span>Circuitos Eléctricos</div>
+    <div class="bg">⚡ Ley de Kirchhoff</div>
+    <p class="desc">Las leyes LVK y LCK de Kirchhoff generan sistemas de ecuaciones para determinar corrientes y voltajes en cada rama del circuito.</p>
+    <span class="fm">R₁I₁ + R₂I₂ − R₃I₃ = V₁</span>
+    <span class="fm">−R₂I₂ + R₃I₃ + R₄I₄ = V₂</span>
+    <div class="hi">Gauss → circuitos con muchos nodos.<br>Cramer → 2-3 mallas simples.</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Mecánica Estructural</div>
+    <div class="bg">🏗 Análisis de fuerzas</div>
+    <p class="desc">El método de nodos/secciones en estructuras estáticas produce sistemas lineales para calcular fuerzas en cada elemento.</p>
+    <span class="fm">ΣFx=0 → a₁₁F₁+a₁₂F₂=Px</span>
+    <span class="fm">ΣFy=0 → a₂₁F₁+a₂₂F₂=Py</span>
+    <div class="hi">MEF (Elementos Finitos): sistemas con miles de ecuaciones, resueltos por variantes de Gauss (LAPACK).</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Otras Áreas</div>
+    <div class="bg">💡 Multidisciplinar</div>
+    <ul class="steps">
+      <li><span class="sn">ML</span><strong>Machine Learning:</strong> Regresión lineal: β=(AᵀA)⁻¹Aᵀy. Usa inversa.</li>
+      <li><span class="sn">GR</span><strong>Gráficos 3D:</strong> Transformaciones, rotaciones y proyecciones matriciales.</li>
+      <li><span class="sn">QM</span><strong>Química:</strong> Balance de ecuaciones con coeficientes enteros.</li>
+      <li><span class="sn">EC</span><strong>Economía:</strong> Modelo Leontief: (I−A)x=d.</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<!-- ══ 10: CASOS ESPECIALES ══ -->
+<div class="slide" id="s10">
+<div class="sl">⑩ <span>Casos Especiales</span> y Estabilidad Numérica</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">10</span>Sistemas Singulares</div>
+    <div class="bg">⚠ Cuando det(A) = 0</div>
+    <p class="desc">Cuando <strong>det(A) = 0</strong> los métodos de Cramer e Inversa no aplican. Gauss/Gauss-Jordan revelan la naturaleza del sistema:</p>
+    <div class="st">Sistema Incompatible (sin solución)</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td>1</td><td>2</td><td class="r">3</td></tr><tr><td class="z">0</td><td class="z">0</td><td class="r" style="color:var(--rj)">5</td></tr></table><span class="br">]</span></div>
+    <p class="desc" style="font-size:.7rem;color:rgba(255,120,120,.85);">Fila [0 0 | 5] → 0=5, contradicción. Sin solución. ∅</p>
+    <div class="st">Sistema Indeterminado (∞ soluciones)</div>
+    <div class="mx"><span class="br">[</span><table class="mt"><tr><td class="pv">1</td><td>2</td><td class="r">3</td></tr><tr><td class="z">0</td><td class="z">0</td><td class="r">0</td></tr></table><span class="br">]</span></div>
+    <p class="desc" style="font-size:.7rem;color:rgba(100,200,150,.85);">Fila [0 0 | 0] → variable libre. Infinitas soluciones.</p>
+    <div class="hi">RREF de Gauss-Jordan es la mejor herramienta para identificar y clasificar estos sistemas.</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Estabilidad Numérica</div>
+    <div class="bg">🔬 Análisis de errores</div>
+    <ul class="steps">
+      <li><span class="sn">PP</span><strong>Pivoteo Parcial:</strong> Intercambiar filas para el mayor pivote. Reduce errores de redondeo en punto flotante.</li>
+      <li><span class="sn">PT</span><strong>Pivoteo Total:</strong> Buscar mayor elemento en submatriz completa. Mayor estabilidad, mayor costo computacional.</li>
+      <li><span class="sn">κ</span><strong>Número de Condición:</strong> κ(A)=‖A‖·‖A⁻¹‖. Si κ(A)≫1, la matriz está mal condicionada.</li>
+      <li><span class="sn">LU</span><strong>Factorización LU:</strong> A=LU. Variante eficiente de Gauss para múltiples sistemas con misma A.</li>
+    </ul>
+    <span class="fm">‖error relativo‖ ≤ κ(A) · ‖perturbación relativa‖</span>
+    <div class="hi" style="margin-top:.45rem;">Producción real: <strong>LAPACK</strong> / <strong>NumPy linalg</strong> usan LU con pivoteo parcial.</div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 11: RESUMEN ══ -->
+<div class="slide" id="s11">
+<div class="sl">⑪ <span>Resumen</span> y Conclusiones</div>
+<div class="inn">
+  <div class="pn ps">
+    <div class="pt"><span class="n">∑</span>Puntos Clave por Método</div>
+    <ul class="steps">
+      <li><span class="sn" style="background:var(--do);color:var(--az)">G</span><strong>Gauss:</strong> Más eficiente para sistemas grandes (n>10). Produce triangular superior. Base de los métodos numéricos modernos. Requiere sustitución regresiva.</li>
+      <li><span class="sn" style="background:var(--azc)">GJ</span><strong>Gauss-Jordan:</strong> RREF — solución directa sin sustitución. Más operaciones que Gauss. Ideal para calcular A⁻¹.</li>
+      <li><span class="sn" style="background:var(--vd)">A⁻¹</span><strong>Inversa:</strong> x=A⁻¹b. Reutilizar A⁻¹ para múltiples b. Solo para A cuadrada invertible. O(n³).</li>
+      <li><span class="sn" style="background:var(--rj)">C</span><strong>Cramer:</strong> Fórmula explícita y elegante. Óptimo para 2×2 y 3×3. Ineficiente computacionalmente para n grande (O(n!)).</li>
+    </ul>
+    <div class="hi" style="margin-top:.7rem;"><strong>Condición necesaria para solución única:</strong><br>det(A) ≠ 0 ⟺ A invertible ⟺ rank(A) = n ⟺ columnas linealmente independientes</div>
+  </div>
+  <div class="pn ps">
+    <div class="pt"><span class="n">→</span>Guía de Elección</div>
+    <div style="font-size:.75rem;line-height:1.9;color:var(--tx);">
+      <div style="padding:.48rem;background:rgba(0,85,164,.22);border-radius:8px;margin-bottom:.48rem;">
+        <strong style="color:var(--dc)">¿Es n grande (&gt;10)?</strong><br>
+        &nbsp;&nbsp;→ SÍ: <strong>Gauss con pivoteo parcial</strong> (o LU)<br>
+        &nbsp;&nbsp;→ NO: continúa ↓
+      </div>
+      <div style="padding:.48rem;background:rgba(0,120,80,.18);border-radius:8px;margin-bottom:.48rem;">
+        <strong style="color:var(--vd)">¿Necesitas A⁻¹ o múltiples vectores b?</strong><br>
+        &nbsp;&nbsp;→ SÍ: <strong>Gauss-Jordan</strong> para calcular A⁻¹<br>
+        &nbsp;&nbsp;→ NO: continúa ↓
+      </div>
+      <div style="padding:.48rem;background:rgba(180,60,30,.18);border-radius:8px;">
+        <strong style="color:#FFA070">¿Sistema 2×2 o 3×3 manual?</strong><br>
+        &nbsp;&nbsp;→ SÍ: <strong>Cramer</strong> (fórmula directa)<br>
+        &nbsp;&nbsp;→ NO: <strong>Gauss o Gauss-Jordan</strong>
+      </div>
+    </div>
+    <div class="hi" style="margin-top:.6rem;font-size:.7rem;">Los cuatro métodos son equivalentes: producen la misma solución única x para sistemas compatibles determinados.</div>
+  </div>
+</div>
+</div>
+
+<!-- ══ 12: REFERENCIAS ══ -->
+<div class="slide" id="s12">
+<div class="sl">📚 <span>Referencias</span> Bibliográficas</div>
+<div class="inn full">
+  <div class="pn ps">
+    <div class="pt"><span class="n">REF</span>Fuentes Consultadas</div>
+    <div style="columns:2;column-gap:1.1rem;">
+      <div class="ri"><span class="rn">1</span><strong>Lay, D. C., Lay, S. R., & McDonald, J. J. (2016).</strong> <em>Álgebra Lineal y sus Aplicaciones</em> (5.ª ed.). Pearson Education. ISBN: 978-607-32-3791-3</div>
+      <div class="ri"><span class="rn">2</span><strong>Grossman, S. I. (2012).</strong> <em>Álgebra Lineal</em> (7.ª ed.). McGraw-Hill / Interamericana. ISBN: 978-607-15-0573-2</div>
+      <div class="ri"><span class="rn">3</span><strong>Anton, H., & Rorres, C. (2013).</strong> <em>Elementary Linear Algebra: Applications Version</em> (11th ed.). John Wiley & Sons. ISBN: 978-1-118-43441-3</div>
+      <div class="ri"><span class="rn">4</span><strong>Strang, G. (2016).</strong> <em>Introduction to Linear Algebra</em> (5th ed.). Wellesley-Cambridge Press. ISBN: 978-0-9802327-7-6</div>
+      <div class="ri"><span class="rn">5</span><strong>Nakos, G., & Joyner, D. (1999).</strong> <em>Álgebra Lineal con Aplicaciones</em>. Thomson Editores. ISBN: 970-686-028-8</div>
+      <div class="ri"><span class="rn">6</span><strong>Chapra, S. C., & Canale, R. P. (2015).</strong> <em>Métodos Numéricos para Ingenieros</em> (7.ª ed.). McGraw-Hill. ISBN: 978-607-15-1290-7</div>
+      <div class="ri"><span class="rn">7</span><strong>Burden, R. L., & Faires, J. D. (2011).</strong> <em>Análisis Numérico</em> (9.ª ed.). Cengage Learning. ISBN: 978-0-538-73351-9</div>
+      <div class="ri"><span class="rn">8</span><strong>OpenStax. (2021).</strong> <em>Linear Algebra</em>. Rice University. https://openstax.org/books/linear-algebra</div>
+      <div class="ri"><span class="rn">9</span><strong>MIT OpenCourseWare. (2011).</strong> <em>18.06 Linear Algebra — Prof. Gilbert Strang</em>. MIT. https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/</div>
+      <div class="ri"><span class="rn">10</span><strong>UNAM, Facultad de Ingeniería. (2023).</strong> <em>Apuntes de Álgebra Lineal — Sistemas de Ecuaciones Lineales</em>. División de Ciencias Básicas. UNAM.</div>
+    </div>
+    <div style="margin-top:.8rem;padding:.55rem 1rem;background:rgba(201,168,76,.07);border-radius:8px;font-size:.65rem;color:rgba(255,255,255,.4);text-align:center;">
+      Presentación elaborada con fines académicos &nbsp;·&nbsp; Álgebra Lineal 2025 &nbsp;·&nbsp; Camacho · Salas · Rodríguez &nbsp;·&nbsp; Powered by Claude AI 🤖
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /wrap -->
+
+<div class="ctrl">
+  <button class="btn" onclick="prev()">←</button>
+  <span class="cnt" id="cnt">1 / 13</span>
+  <button class="btn" onclick="next()">→</button>
+</div>
+
+<button id="bia" onclick="openIA()">🤖 Preguntar a la IA</button>
+
+<div id="iap">
+  <div class="ih" onclick="closeIA()">
+    <div class="iav">C</div>
+    <div><div class="it1">Asistente Claude IA</div><div class="it2">Experto en Álgebra Lineal · Ingeniería</div></div>
+    <span class="ix">✕</span>
+  </div>
+  <div class="sugs" id="sugs">
+    <button class="sg" onclick="ask('¿Cuándo usar pivoteo parcial?')">Pivoteo parcial</button>
+    <button class="sg" onclick="ask('¿Qué es la forma RREF?')">¿Qué es RREF?</button>
+    <button class="sg" onclick="ask('¿Cuándo falla la regla de Cramer?')">¿Cuándo falla Cramer?</button>
+    <button class="sg" onclick="ask('Diferencia entre Gauss y Gauss-Jordan')">Gauss vs Gauss-Jordan</button>
+    <button class="sg" onclick="ask('¿Qué es una matriz mal condicionada?')">Mal condicionada</button>
+    <button class="sg" onclick="ask('¿Cómo calcular la inversa de una matriz 3x3?')">Inversa 3×3</button>
+  </div>
+  <div class="ib" id="iabody">
+    <div class="im">👋 Hola, soy tu asistente de <strong>Álgebra Lineal</strong>. Puedo explicarte cualquier concepto sobre los cuatro métodos: Gauss, Gauss-Jordan, Matriz Inversa y Regla de Cramer. ¿Qué quieres aprender?</div>
+  </div>
+  <div class="if2">
+    <input class="ii" id="iainp" type="text" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')send()">
+    <button class="is" onclick="send()">→</button>
+  </div>
+</div>
+
+<script>
+// BG 3D
+const cv=document.getElementById('bgc'),c=cv.getContext('2d');
+let W,H,pts=[];
+const SYM=['[','|','0','1','x','y','z','A','b','−','=','∑','λ','∂','det','n','R','⁻¹','·','Rᵢ','aᵢⱼ'];
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+function init(){pts=[];for(let i=0;i<65;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.36,vy:(Math.random()-.5)*.36,sz:Math.random()*13+7,a:Math.random()*.28+.05,s:SYM[Math.floor(Math.random()*SYM.length)],g:Math.random()>.65});}
+function frame(){
+  c.clearRect(0,0,W,H);
+  const g=c.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#00101e');g.addColorStop(.5,'#001838');g.addColorStop(1,'#000d1a');
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.strokeStyle='rgba(0,55,120,.1)';c.lineWidth=1;
+  for(let x=0;x<W;x+=80){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();}
+  for(let y=0;y<H;y+=80){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+  for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.hypot(dx,dy);if(d<130){c.strokeStyle=`rgba(201,168,76,${.055*(1-d/130)})`;c.lineWidth=.5;c.beginPath();c.moveTo(pts[i].x,pts[i].y);c.lineTo(pts[j].x,pts[j].y);c.stroke();}}
+  pts.forEach(p=>{c.font=`${p.sz}px 'Source Code Pro',monospace`;c.fillStyle=p.g?`rgba(201,168,76,${p.a})`:`rgba(68,140,210,${p.a})`;c.fillText(p.s,p.x,p.y);p.x+=p.vx;p.y+=p.vy;if(p.x<-20)p.x=W+20;if(p.x>W+20)p.x=-20;if(p.y<-20)p.y=H+20;if(p.y>H+20)p.y=-20;});
+  requestAnimationFrame(frame);
+}
+resize();init();frame();
+addEventListener('resize',()=>{resize();init();});
+
+// NAVIGATION
+let cur=0;const TOT=13;
+function buildUI(){const nd=document.getElementById('ndots');nd.innerHTML='';for(let i=0;i<TOT;i++){const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.onclick=()=>go(i);nd.appendChild(d);}}
+function go(n){
+  const sl=document.querySelectorAll('.slide'),dt=document.querySelectorAll('.dot');
+  sl[cur].classList.remove('active');sl[cur].classList.add('prev');
+  setTimeout(()=>sl[cur].classList.remove('prev'),750);
+  dt[cur].classList.remove('active');
+  cur=((n%TOT)+TOT)%TOT;
+  sl[cur].classList.add('active');dt[cur].classList.add('active');
+  document.getElementById('cnt').textContent=`${cur+1} / ${TOT}`;
+  document.getElementById('nnum').textContent=`${cur+1} / ${TOT}`;
+}
+function next(){go(cur+1);}function prev(){go(cur-1);}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')next();if(e.key==='ArrowLeft')prev();});
+let tx=0;
+document.addEventListener('touchstart',e=>tx=e.changedTouches[0].screenX,{passive:true});
+document.addEventListener('touchend',e=>{const d=e.changedTouches[0].screenX-tx;if(Math.abs(d)>50)d<0?next():prev();},{passive:true});
+buildUI();
+
+// IA
+let iaO=false;
+function openIA(){iaO=true;document.getElementById('iap').classList.add('open');document.getElementById('bia').classList.add('hid');setTimeout(()=>document.getElementById('iainp').focus(),420);}
+function closeIA(){iaO=false;document.getElementById('iap').classList.remove('open');setTimeout(()=>document.getElementById('bia').classList.remove('hid'),400);}
+function ask(q){document.getElementById('iainp').value=q;send();}
+async function send(){
+  const inp=document.getElementById('iainp'),body=document.getElementById('iabody');
+  const q=inp.value.trim();if(!q)return;inp.value='';
+  const um=document.createElement('div');um.className='ium';um.textContent='👤 '+q;body.appendChild(um);
+  const lm=document.createElement('div');lm.className='im typing';lm.textContent='🤖 Pensando';body.appendChild(lm);
+  body.scrollTop=body.scrollHeight;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:'Eres un profesor experto en Álgebra Lineal para estudiantes de ingeniería. Responde en español, de forma clara, pedagógica y concisa (máximo 5 oraciones o pasos breves). Los métodos que enseñas son: Gauss, Gauss-Jordan, Matriz Inversa y Regla de Cramer. Usa notación matemática cuando ayude. Sé amigable y usa emojis matemáticos ocasionalmente.',messages:[{role:'user',content:q}]})});
+    const d=await r.json();const txt=d.content?.[0]?.text||'No pude procesar la respuesta.';
+    lm.classList.remove('typing');lm.textContent='';
+    let i=0;lm.textContent='🤖 ';
+    const iv=setInterval(()=>{if(i<txt.length){lm.textContent+=txt[i++];body.scrollTop=body.scrollHeight;}else clearInterval(iv);},15);
+  }catch(e){lm.classList.remove('typing');lm.textContent='🤖 Error de conexión. Intenta de nuevo.';}
+  body.scrollTop=body.scrollHeight;
+}
+</script>
+</body>
+</html>
